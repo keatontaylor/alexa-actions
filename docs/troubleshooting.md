@@ -36,9 +36,15 @@ For self-managed Lambda, the execution role needs CloudWatch log-writing permiss
 
 ## Fire TV Cube and screen devices
 
-For a tested routing workaround, use managed/presence questions with `audio_only: true`, mark Cube/TV targets `screen: true`, and provide an audio fallback. The HA engine checks that these devices are excluded from launches. This avoids interrupting that screen by launching the question elsewhere; it does not preserve video while the Cube itself runs the skill, and no physical screen/power fix is claimed.
+**TV power and the skill screen.** In [#276](https://github.com/keatontaylor/alexa-actions/issues/276), a third-generation Cube running v0.13.0 left an off TV asleep. With the TV already on, the skill screen appeared until the user answered or about 30 seconds passed. Spoken replies reached HA. The launch response sends no card or display directive. There is no verified way to hide that screen while keeping the question active on the Cube.
 
-This backend emits no card, display or APL directive. A blank/default skill screen or TV wake after invoking a skill therefore needs launch-method/device evidence; the response code does not contain a tested HDMI/power-control fix. Compare manual invocation and the chosen HA launch action, record the generation and supportedInterfaces, and check Skill I/O/logs. Use an audio Echo for questions when keeping the TV asleep is essential. Do not assume that adding an APL document will prevent wake behavior. For missing silence callbacks, the HA-managed timeout can resolve the automation independently, but does not control the device's screen or microphone.
+If the TV wakes, compare a spoken launch with your HA launch while the TV is off. Report the Cube generation, locale, launch action and which path woke the TV. Use an audio Echo to avoid the screen. For [multi-device or presence routing](managed-notifications.md) on the development branch, set `audio_only: true`, mark screen targets `screen: true` and provide an audio target.
+
+**Delayed silence events.** The screen disappearing does not tell Lambda that the question timed out. To diagnose a late `ResponseNone`, ask a harmless question, leave it unanswered, then ask a second question with a different `event_id`. Compare the screen dismissal time with CloudWatch timestamps for `SessionEndedRequest`, the HA event POST and the second `LaunchRequest`. Check which event ID HA received. Share only relative timings, request types and status codes.
+
+On this branch the session log also shows the [end reason](https://developer.amazon.com/en-US/docs/alexa/custom-skills/request-types-reference.html). For a pending question, `EXCEEDED_MAX_REPROMPTS` and `USER_INITIATED` cause a raw `ResponseNone` POST. An `ERROR` callback or a new launch alone does not. The published v0.13.0 logs show the request type without the reason.
+
+For a predictable HA deadline, use the [v0.13.0 managed package](https://github.com/keatontaylor/alexa-actions/blob/v0.13.0/docs/managed-notifications.md) or [matching development package](managed-notifications.md). Call `script.activate_alexa_actionable_notification_managed` with `timeout_seconds` and move the automation's trigger to **`alexa_actionable_notification_managed`**. This produces a managed result even if Alexa's callback is late or missing. Listening to both raw and managed events for the same action risks running it twice.
 
 ## Update and rollback
 
