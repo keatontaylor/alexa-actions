@@ -1,4 +1,8 @@
-# Recent issue repair record (2026-09-26)
+# Recent issue repair record
+
+## Fire TV Cube follow-up (2026-12-20)
+
+In [#276](https://github.com/keatontaylor/alexa-actions/issues/276), a third-generation Cube tester reproduced the skill screen and delayed silence event on v0.13.0. The TV stayed off when initially off. The timing of Alexa's end callback remains unconfirmed. [Diagnostics and HA deadline guidance](troubleshooting.md#fire-tv-cube-and-screen-devices) cover the next test. The SDK tests simulate a late callback and check the launch response for visual directives. They cannot verify TV power or screen behavior.
 
 ## Discussion feature implementation (2026-10-10)
 

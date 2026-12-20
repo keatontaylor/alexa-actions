@@ -352,9 +352,10 @@ class SessionEndedRequestHandler(ClientHandler, AbstractRequestHandler):
 
     def handle(self, handler_input):
         """Clean up and stop the skill."""
-        logger.info("Session Ended Request Handler triggered")
-        ha_obj = self.client_factory(handler_input)
         reason = handler_input.request_envelope.request.reason
+        reason_name = reason.value if isinstance(reason, SessionEndedReason) else "unknown"
+        logger.info("SessionEndedRequest reason=%s", reason_name)
+        ha_obj = self.client_factory(handler_input)
         if reason == SessionEndedReason.EXCEEDED_MAX_REPROMPTS or reason == SessionEndedReason.USER_INITIATED:
             ha_obj.post_ha_event(RESPONSE_NONE, RESPONSE_NONE)
 
