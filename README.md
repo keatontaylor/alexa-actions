@@ -7,6 +7,8 @@ Alexa Actionable Notifications allows Home Assistant users to create interaction
 Thanks to the amazing HACS integrations [Alexa Media Player](https://github.com/custom-components/alexa_media_player/) this allows you to not only talk using you alexa device but also get responses and take actions accordingly!
 
 ## 📥 Getting Started
+Amazon has ended new Alexa-hosted skill creation. [Migrate your existing skill to AWS Lambda](docs/alexa-setup.md#migrate-an-existing-alexa-hosted-skill) by March 2027 to keep your Skill ID and models, or [create a new Custom skill](docs/alexa-setup.md#create-a-new-custom-skill).
+
 Start with the [current Alexa skill walkthrough](docs/alexa-setup.md), [Home Assistant setup](docs/home-assistant.md), and [device-free tests](docs/testing.md). The [Wiki](https://github.com/keatontaylor/alexa-actions/wiki) also contains historical walkthroughs. This repository is not a HACS integration; install the skill and HA examples manually.
 
 For updates, failures and device reports, see [troubleshooting](docs/troubleshooting.md), [locales](docs/locales.md), [managed deadlines](docs/managed-notifications.md) and the [issue repair record](docs/issue-repair-status.md).

@@ -1,61 +1,52 @@
-# Set up the Alexa skill
+# Set up Alexa Actions on AWS Lambda
 
-This walkthrough covers the current repository backend and the Alexa developer console. Use it with the [Home Assistant setup](home-assistant.md). The older wiki can help explain the project, but its template names, Python versions, and Home Assistant Services screens may differ from the current interfaces. Official documentation was checked on 2026-09-26; the Amazon account and cloud deployment steps still need testing in your own development skill.
+[Amazon ended new Alexa-hosted skill creation](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/deprecated-features.html) on December 8, 2026. Amazon asks developers to migrate existing hosted skills **by March 2027**. This guide uses a Custom skill and an AWS Lambda function in your own AWS account. AWS usage charges may apply.
 
-## 1. Prepare Home Assistant and choose hosting
+Choose **one** starting point, then continue with [the Lambda setup](#create-the-lambda-function).
 
-Install the helper and script from [Home Assistant setup](home-assistant.md). Confirm that `input_text.alexa_actionable_notification` exists before testing the skill. The backend must be able to reach Home Assistant's REST API; a URL that works only on your home network will not work from an ordinary cloud Lambda.
+## Migrate an existing Alexa-hosted skill
 
-For the standard backend, use your reachable Home Assistant HTTPS base URL, without `/api` or a helper path. Create a long-lived access token under your HA user profile's **Security** tab, following [HA authentication](https://www.home-assistant.io/docs/authentication/). Keep the token in your private deployed configuration. The static-token path is sufficient for initial testing; account linking is only needed if you choose to supply the token that way.
+**Keep your existing skill.** Changing its endpoint preserves its Skill ID, invocation name and interaction models. With those unchanged, you can keep your working Home Assistant (HA) scripts, helper and automations. Skip the new-skill and model import steps.
 
-Choose one hosting route:
+1. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask), use **Copy Skill ID** under your existing skill. Open its development version. Record the default and any regional endpoints under **Build > Endpoint**.
+2. Select **Code > Download Skill** before changing endpoints. Save the export privately. It includes the manifest, models and source, which may contain your HA token. Back up the live version separately if applicable. The export is for recovery and reference. Use the Lambda release ZIP below for deployment.
+3. Note your HA settings and any custom code. If your modifications use hosted S3 or DynamoDB, move those resources to your own account and update the code and permissions before switching endpoints. The standard Alexa Actions backend uses HA for state.
+4. [Create the Lambda function](#create-the-lambda-function) and test with the same skill. Make any future backend deployments through AWS. The Alexa-hosted editor cannot deploy to your new function.
 
-| Route | Backend installation | Network requirement |
-| --- | --- | --- |
-| Alexa-hosted Python | Source and requirements in the console's `lambda` folder; Amazon installs dependencies | HA must be reachable from the hosted service |
-| Self-managed AWS Lambda | Complete Python 3.13 / x86_64 ZIP from this repository's CI artifacts | HA must be reachable from your Lambda |
-| Private HA through Tailscale | Separate container/proxy deployment, described below | Both HA and the backend must actually connect to the tailnet |
+See Amazon's [conversion and download instructions](https://developer.amazon.com/en-US/docs/alexa/hosted-skills/alexa-hosted-skills-create.html) and the [v0.13.0 migration report](https://github.com/keatontaylor/alexa-actions/issues/295).
 
-See [deployment and package tests](testing.md) for artifact selection. A fork's Docker image and this repository's ZIP are different deployment routes.
+## Create a new Custom skill
 
-## 2. Create a Custom skill
+1. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask), select **Create Skill**. Enter a name and choose the locale of your device or simulator.
+2. Choose **Other** if no experience fits, **Custom** for the model and **Provision your own backend resources** for hosting. Choose a starter template, review and create the skill. Copy the **Skill ID** from the skill list. See [Amazon's creation guide](https://developer.amazon.com/en-US/docs/alexa/devconsole/create-a-skill-and-choose-the-interaction-model.html).
+3. Under **Build > Interaction Model > JSON Editor**, select the locale and import the complete [v0.13.0 model for that locale](https://github.com/keatontaylor/alexa-actions/tree/v0.13.0/skill-package/interactionModels/custom). Check the invocation name, save and **Build Model**. Repeat for each locale. For a development build use the [matching models](../skill-package/interactionModels/custom) and check [locale support](locales.md).
+4. Install the [v0.13.0 HA helper and script](https://github.com/keatontaylor/alexa-actions/blob/v0.13.0/docs/home-assistant.md) or the [matching development examples](home-assistant.md). Alexa Media Player uses your Skill ID. Alexa Devices uses the invocation name and HA device ID.
 
-Open the [Alexa developer console](https://developer.amazon.com/alexa/console/ask). Amazon's [current creation guide](https://developer.amazon.com/en-US/docs/alexa/devconsole/create-a-skill-and-choose-the-interaction-model.html), updated August 11, 2026, describes the following flow:
+## Create the Lambda function
 
-1. Select **Create Skill**. On **Name, Locale**, enter a skill name and the primary language/country matching your device or simulator, then select **Next**.
-2. On **Experience, Model, Hosting service**, select **Other** if no experience fits. Choose **Custom** as the model; look under **Remaining models** if it is not shown among the recommendations.
-3. For hosting, choose **Alexa-Hosted (Python)** if Amazon will manage the backend, or **Provision your own backend resources** for your own Lambda. For hosted skills, choose a hosting region close to your users.
-4. Select **Next**, choose an available starter template on **Templates**, and continue to **Review**. Select **Create Skill** and wait for the build to finish before opening **Build**. The next steps replace the starter backend/model; setup does not depend on a template being named Python or Customize.
+1. In the [AWS Lambda console](https://console.aws.amazon.com/lambda/), select an [Alexa-supported region for your locale](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html). Examples include N. Virginia (`us-east-1`) for en-US, Ireland (`eu-west-1`) for en-GB and en-IN, and Oregon (`us-west-2`) for en-AU.
+2. Choose **Create function > Author from scratch**. Give it a name, select **Python 3.13** and **x86_64**, and create a basic execution role with CloudWatch logging permissions. Create the function.
+3. Under **Configuration > General configuration**, allow enough [execution time](https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html) for startup and the HA call. Eight seconds is a reasonable starting point. Alexa still needs a [response within about eight seconds](https://developer.amazon.com/en-US/docs/alexa/custom-skills/send-the-user-a-progressive-response.html).
 
-Amazon documents the [hosted creation flow](https://developer.amazon.com/en-US/docs/alexa/hosted-skills/alexa-hosted-skills-create.html) and the [self-managed Lambda flow](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html) separately. If hosted resource creation fails before the code editor is available, installing dependencies cannot repair that provisioning step.
+## Configure and upload the ZIP
 
-## 3. Import the full interaction model
+Download **AlexaActionsWithBinaryLinux.zip** from the [v0.13.0 release assets](https://github.com/keatontaylor/alexa-actions/releases/tag/v0.13.0) for Python 3.13 on x86_64. **AlexaActionsNoBinaryLinux.zip** is the pure Python alternative. Both include the ASK SDK and dependencies. GitHub's source archives lack those installed dependencies.
 
-On the skill's **Build** page, select the appropriate language and open **Interaction Model > JSON Editor**. Upload or paste the complete matching file from [interactionModels/custom](../skill-package/interactionModels/custom), then save and build the model. Keep the file's intent and slot definitions together, including the built-in Yes, No, Stop, Cancel, Help, and Fallback intents. Edit the invocation name if desired and use that same name in HA's Alexa Devices launch settings.
+1. Extract the release ZIP to a private folder outside your repository. In **v0.13.0**, edit the constants at the top of `lambda_function.py`. This release ignores Lambda environment variables and `settings.json` for these settings.
+   - Set `HOME_ASSISTANT_URL` to the HA HTTPS base URL reachable from Lambda, without `/api` or a helper path. Keep `VERIFY_SSL = True` with a valid certificate. A LAN-only URL requires [private connectivity](#private-home-assistant-through-tailscale).
+   - Restore your existing `TOKEN` or create a [long-lived access token](https://www.home-assistant.io/docs/authentication/) under your HA profile's **Security** tab. Leave `TOKEN` empty if using working account linking. Preserve any optional settings you use.
+2. ZIP **the contents** of the extracted folder. Open the result and check that `lambda_function.py`, `language_strings.json` and `ask_sdk_core/` appear at the root alongside the other files. Keep the configured ZIP private and restrict access to the function code. Anyone who can read it can read an embedded token.
+3. In Lambda, choose **Code > Upload from > .zip file**, upload the complete configured ZIP and save. Under **Runtime settings**, verify the handler is `lambda_function.lambda_handler`. See [AWS Python ZIP deployment](https://docs.aws.amazon.com/lambda/latest/dg/python-package.html).
 
-Amazon's [Build page reference](https://developer.amazon.com/en-US/docs/alexa/devconsole/build-your-skill.html) describes the model editor and Endpoint configuration. If your locale has no model file, an English backend fallback does not create a voice model for it. See [locales and free-text answers](locales.md) for supported models and answer phrases.
+**Development builds only.** Packages containing [configuration.py](../lambda/configuration.py) also accept Lambda environment variables named `HOME_ASSISTANT_URL`, `TOKEN` and `VERIFY_SSL`. Environment values override private `settings.json` values, which override the Python constants. The current branch also supports `HTTP_TIMEOUT` (default 3 seconds, range 1–7 per HA call) for distant HA installations. See [package testing](testing.md).
 
-## 4. Install the backend
+## Connect the skill and test
 
-### Alexa-hosted Python
-
-In the **Code** tab, replace the starter backend with every source file from this repository's [lambda folder](../lambda), including `language_strings.json` and `requirements.txt`. Configure `HOME_ASSISTANT_URL`, `TOKEN`, and `VERIFY_SSL` at the top of your private deployed `lambda_function.py`; keep SSL verification enabled for a valid HTTPS endpoint. If Home Assistant is a long way from the skill's AWS region (for example Australia, where Alexa-hosted skills run in us-west-2, reaching HA through Nabu Casa), raise `HTTP_TIMEOUT` from its default of 3 seconds; it applies to each call to HA and is limited to 1-7 seconds so the skill can still answer within Alexa's deadline. Save and deploy the development backend. Amazon runs pip from requirements during deployment; do not upload a self-managed deployment ZIP as the hosted source tree. The hosted service manages its runtime.
-
-Amazon currently documents Python 3.8 for [Alexa-hosted skills](https://developer.amazon.com/en-AU/docs/alexa/hosted-skills/build-a-skill-end-to-end-using-an-alexa-hosted-skill.html). Keep the complete requirements file: its Python version markers select `urllib3>=1.26.20,<2` for the legacy hosted runtime and `urllib3>=2.6,<3` for Python 3.10 and later. An unbounded `urllib3>=1.26.20` can still select an incompatible v2 release. The legacy urllib3 branch is [no longer maintained](https://urllib3.readthedocs.io/en/stable/v2-migration-guide.html); self-managed Python 3.13 Lambda remains the route using maintained urllib3. This compatibility fix does not upgrade Amazon's hosted runtime.
-
-### Self-managed Lambda
-
-Create a Python 3.13 / x86_64 function in an appropriate AWS region for your Alexa users, with its execution role able to write CloudWatch logs. Install the complete tested ZIP with the handler `lambda_function.lambda_handler`, and restore your private backend settings before testing. If building locally, configure a private copy of the source before packaging and keep credentials out of Git. These settings are Python constants in the current upstream backend; `HA_URL` and `HA_TOKEN` environment variables from MelleD's fork do not configure this ZIP.
-
-Copy your Skill ID from the skill list in the Alexa developer console. Add an **Alexa Skills Kit** trigger in the Lambda console and restrict it to that Skill ID. Copy the Lambda function ARN into **Build > Endpoint > AWS Lambda ARN** in the Alexa console and save. The skill endpoint is the Lambda ARN; the HA base URL is a separate backend setting. Follow [Amazon's trigger and endpoint instructions](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html) for the current screens and region choices.
-
-## 5. Test before connecting automations
-
-Enable development testing on the console's **Test** page and select the matching locale. Set a short test question in the HA helper, for example `{"text":"Did the test work?","event":"setup_test","suppress_confirmation":true}`, then say or type `open <invocation name>` in the simulator. Answer Yes and listen for `alexa_actionable_notification` in HA **Developer Tools > Events**. Expect `event_id: setup_test`, `event_response: ResponseYes`, and `event_response_type: ResponseYes`.
-
-Once manual simulator invocation works, run `script.activate_alexa_actionable_notification` with a test device using HA **Developer Tools > Actions**. For Alexa Media Player, insert your Skill ID into the script. For the built-in Alexa Devices integration, use its HA device ID and the installed invocation name. The simulator covers the backend without an Echo; a physical launch integration still needs a device owner to test it. See [device-free tests](testing.md) and [troubleshooting](troubleshooting.md).
-
-For Alexa+ devices, compare a spoken launch with the HA launch before relying on responses. A reported Alexa+ failure plays the question after `alexa_devices.send_text_command` but never routes the spoken answer to this skill. See [Alexa+ launch troubleshooting](troubleshooting.md#alexa-and-launch-methods).
+1. In Lambda choose **Add trigger > Alexa Skills Kit**. Enable **Skill ID verification**, paste the Skill ID you copied and choose **Add**. Copy the function ARN. See [Amazon's trigger instructions](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html).
+2. In the same skill's **Build > Endpoint**, choose **AWS Lambda ARN** and paste the function ARN into **Default Region**. Clear any old hosted regional overrides or replace them with your own verified regional functions. Select **Save Endpoints**. The HA URL belongs in the backend configuration.
+3. In HA, start listening for `alexa_actionable_notification` in **Developer Tools > Events**. Set `input_text.alexa_actionable_notification` to `{"text":"Did the test work?","event":"setup_test","suppress_confirmation":true}` when no question is pending.
+4. In the Alexa console's **Test** tab, enable **Development**, choose the matching locale, enter `open <invocation name>` and answer Yes. Confirm the new Lambda's CloudWatch logs show a launch, helper GET, YesIntent and successful event POST. Expect `event_id: setup_test`, `event_response: ResponseYes` and `event_response_type: ResponseYes` in HA.
+5. Test your normal HA launch with a harmless question on the intended device. If the simulator works but the device fails, check regional endpoints, the account and [launch method](troubleshooting.md#alexa-and-launch-methods). If you distribute a live skill, submit the tested changes for certification and republish to move live traffic. A private development skill can stay in development.
 
 ## Private Home Assistant through Tailscale
 
