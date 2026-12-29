@@ -5,23 +5,23 @@ script:
       text:
         required: true
         selector:
-          text: {}
+          text: null
       event_id:
         required: true
         selector:
-          text: {}
+          text: null
       routes:
         default: []
         selector:
-          object: {}
+          object: null
       fallback:
         required: true
         selector:
-          object: {}
+          object: null
       audio_only:
         default: true
         selector:
-          boolean: {}
+          boolean: null
       timeout_seconds:
         name: Answer deadline (seconds)
         default: 60
@@ -34,12 +34,12 @@ script:
         name: Skill invocation name (Alexa Devices)
         default: actionable notifications
         selector:
-          text: {}
+          text: null
       suppress_confirmation:
         name: Suppress Okay
         default: false
         selector:
-          boolean: {}
+          boolean: null
     sequence:
     - variables:
         selected: '{% set ns = namespace(target=none) %}

@@ -11,6 +11,7 @@ from homeassistant.components.automation import config as automation_config
 from homeassistant.components.blueprint.models import Blueprint
 from homeassistant.components.blueprint.schemas import BLUEPRINT_SCHEMA
 from homeassistant.components.script.config import SCRIPT_ENTITY_SCHEMA
+from homeassistant.config import merge_packages_config
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import trigger
@@ -24,9 +25,22 @@ ROOT = Path(__file__).resolve().parents[1]
 async def check():
     with tempfile.TemporaryDirectory() as directory:
         hass = HomeAssistant(directory)
+        hass.config.skip_pip = True
         loader.async_setup(hass)
         await trigger.async_setup(hass)
         config = yaml.load_yaml(str(ROOT / "home-assistant/configuration.yaml"))
+        # Package merging can discard empty selector mappings before script validation.
+        packages = {
+            "alexa_actions": config,
+            "alexa_managed": yaml.load_yaml(str(ROOT / "home-assistant/managed-notifications.yaml")),
+            "alexa_presence": yaml.load_yaml(str(ROOT / "home-assistant/presence-routing.yaml")),
+        }
+        merged = await merge_packages_config(hass, {}, packages.copy())
+        for package in packages.values():
+            for script_id, script in package["script"].items():
+                installed = merged["script"][script_id]
+                SCRIPT_ENTITY_SCHEMA(installed)
+                assert installed["fields"] == script["fields"], script_id
         ui = yaml.load_yaml(str(ROOT / "home-assistant/script-ui.yaml"))
         assert config["script"]["activate_alexa_actionable_notification"] == ui
         definition = SCRIPT_ENTITY_SCHEMA(ui)
@@ -122,10 +136,7 @@ async def check():
             SCRIPT_ENTITY_SCHEMA(expanded_script)
             await async_validate_actions_config(hass, expanded_script["sequence"])
 
-        presence_data = yaml.load_yaml(str(ROOT / "home-assistant/presence-routing.yaml"))
-        presence_definition = SCRIPT_ENTITY_SCHEMA(
-            presence_data["script"]["activate_alexa_actionable_notification_presence"]
-        )
+        presence_definition = SCRIPT_ENTITY_SCHEMA(merged["script"]["activate_alexa_actionable_notification_presence"])
         presence_sequence = await async_validate_actions_config(hass, presence_definition["sequence"])
         presence = Script(hass, presence_sequence, "presence", "script")
         routed = []

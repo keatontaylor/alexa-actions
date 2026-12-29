@@ -21,16 +21,16 @@ script:
         name: Question
         description: Question to speak. Existing message callers are also supported.
         selector:
-          text: {}
+          text: null
       message:
         name: Message (legacy alias)
         selector:
-          text: {}
+          text: null
       event_id:
         name: Event ID
         required: true
         selector:
-          text: {}
+          text: null
       alexa_device:
         name: Alexa Media Player entity
         selector:
@@ -56,12 +56,12 @@ script:
         name: Skill invocation name (Alexa Devices)
         default: actionable notifications
         selector:
-          text: {}
+          text: null
       suppress_confirmation:
         name: Suppress Okay
         default: false
         selector:
-          boolean: {}
+          boolean: null
       timeout_seconds:
         name: Answer deadline (seconds)
         default: 60
@@ -74,23 +74,23 @@ script:
         name: Confirmation Yes
         description: Optional reply; an explicit empty string is silent.
         selector:
-          text: {}
+          text: null
       confirmation_no:
         name: Confirmation No
         description: Optional reply; an explicit empty string is silent.
         selector:
-          text: {}
+          text: null
       targets:
         name: Device targets
         description: 'Up to ten target objects. Each has transport and alexa_device or device_id; optional screen: true.'
         default: []
         selector:
-          object: {}
+          object: null
       audio_only:
         name: Avoid configured screen devices
         default: false
         selector:
-          boolean: {}
+          boolean: null
     sequence:
     - variables:
         selection_json: '{% set ns = namespace(valid=true, ids=[], targets=[]) %}

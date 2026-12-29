@@ -1,5 +1,15 @@
 # Optional Home Assistant managed deadlines
 
+## Package selector errors
+
+If HA reports “Only one type can be specified” at `fields.text.selector`, check the script's field selectors. [HA package merging](https://github.com/home-assistant/core/blob/2026.9.3/homeassistant/config.py#L590-L608) skips empty mappings. Preserve the explicit `null` values in the examples.
+
+For **v0.13.0**, keep your existing [managed package](https://github.com/keatontaylor/alexa-actions/blob/v0.13.0/home-assistant/managed-notifications.yaml) and Skill ID. Change only `text: {}` to `text: null` and `boolean: {}` to `boolean: null` under `selector`. Check the HA configuration before restarting. The development package requires the shared launcher described below.
+
+## Handling delayed responses
+
+In [physical tests on v0.13.0](https://github.com/keatontaylor/alexa-actions/pull/280#issuecomment-7887470509), HA timed out an unanswered question, ignored its late Alexa callback during a second question with the same `event_id`, and accepted the second question's spoken Yes. Each call had a distinct `request_id`.
+
 ## Multiple devices
 
 Install the current shared [launcher](home-assistant.md), update this package, and restart HA for the new `input_text.alexa_actionable_group_silence` helper. Supply up to ten individual targets, not a speaker-group entity:
