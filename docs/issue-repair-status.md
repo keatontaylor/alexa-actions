@@ -2,7 +2,7 @@
 
 ## Fire TV Cube follow-up (2026-12-20)
 
-In [#276](https://github.com/keatontaylor/alexa-actions/issues/276), a third-generation Cube tester reproduced the skill screen and delayed silence event on v0.13.0. The TV stayed off when initially off. The timing of Alexa's end callback remains unconfirmed. [Diagnostics and HA deadline guidance](troubleshooting.md#fire-tv-cube-and-screen-devices) cover the next test. The SDK tests simulate a late callback and check the launch response for visual directives. They cannot verify TV power or screen behavior.
+In [#276](https://github.com/keatontaylor/alexa-actions/issues/276#issuecomment-7897962601), a tester on v0.13.0 observed delayed session ends on a third-generation Cube and an Echo running Alexa+. All four session ends in the CloudWatch excerpt arrived within 10–30 ms of a launch. The [HA traces](https://github.com/keatontaylor/alexa-actions/pull/280#issuecomment-7887470509) show the managed broker ignoring a stale timeout and accepting the next answer. The Cube interrupted playback but left an off TV asleep in that setup. [Troubleshooting](troubleshooting.md#fire-tv-cube-and-screen-devices) covers the remaining screen and power questions.
 
 ## Discussion feature implementation (2026-10-10)
 

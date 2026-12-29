@@ -132,8 +132,10 @@ async def check():
             await asyncio.sleep(0.001)
         assert len(launched) == before + 1
         current = launched[-1]
+        # A relaunch can deliver the previous session's silence with the same event_id (#276).
+        hass.bus.async_fire("alexa_actionable_notification", response(timed_out, "ResponseNone"))
         hass.bus.async_fire("alexa_actionable_notification", response(timed_out))
-        await asyncio.sleep(0.01)
+        await hass.async_block_till_done(wait_background_tasks=False)
         assert len(results) == 2
         hass.bus.async_fire("alexa_actionable_notification", response(current, "ResponseNo"))
         await first

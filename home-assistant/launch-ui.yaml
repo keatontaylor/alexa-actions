@@ -4,16 +4,16 @@ fields:
     name: Skill invocation name (Alexa Devices)
     default: actionable notifications
     selector:
-      text: {}
+      text: null
   transport:
     selector:
-      text: {}
+      text: null
   device_id:
     selector:
-      text: {}
+      text: null
   alexa_device:
     selector:
-      text: {}
+      text: null
 sequence:
 - variables:
     launch_method: '{{ transport | default(''alexa_media'') }}'

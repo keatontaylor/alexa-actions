@@ -5,16 +5,16 @@ fields:
     name: Question
     description: Question to speak. Existing message callers are also supported.
     selector:
-      text: {}
+      text: null
   message:
     name: Message (legacy alias)
     selector:
-      text: {}
+      text: null
   event_id:
     name: Event ID
     required: true
     selector:
-      text: {}
+      text: null
   alexa_device:
     name: Alexa Media Player entity
     selector:
@@ -40,22 +40,22 @@ fields:
     name: Skill invocation name (Alexa Devices)
     default: actionable notifications
     selector:
-      text: {}
+      text: null
   suppress_confirmation:
     name: Suppress Okay
     default: false
     selector:
-      boolean: {}
+      boolean: null
   confirmation_yes:
     name: Confirmation Yes
     description: Optional reply; an explicit empty string is silent.
     selector:
-      text: {}
+      text: null
   confirmation_no:
     name: Confirmation No
     description: Optional reply; an explicit empty string is silent.
     selector:
-      text: {}
+      text: null
 sequence:
 - variables:
     question: '{{ text | default(message | default(''''), true) }}'
